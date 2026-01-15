@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Permission-Based Location Tracker</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#0f172a; color:#e5e7eb; margin:0; padding:0; }
+    .container { max-width: 720px; margin: 40px auto; padding: 20px; background:#111827; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.4); }
+    h1 { font-size: 1.5rem; margin-bottom: 10px; }
+    p { color:#cbd5f5; }
+    label { display:flex; gap:10px; align-items:flex-start; margin: 16px 0; }
+    button { background:#22c55e; color:#052e16; border:none; padding:12px 16px; border-radius:10px; cursor:pointer; font-weight:600; }
+    button:disabled { background:#475569; color:#e5e7eb; cursor:not-allowed; }
+    .card { background:#020617; border-radius:10px; padding:14px; margin-top:16px; }
+    .grid { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    iframe { width:100%; height:320px; border:0; border-radius:10px; margin-top:12px; }
+    .warn { background:#1f2937; padding:12px; border-radius:10px; margin-top:12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Location Tracker (Permission Required)</h1>
+    <p>This website requests your explicit permission before accessing location. Your browser will ask for consent.</p>
+
+    <label>
+      <input type="checkbox" id="consent" />
+      <span>I consent to share my location for this session only.</span>
+    </label>
+
+    <button id="startBtn" disabled>Start Tracking</button>
+    <button id="stopBtn" disabled style="margin-left:8px; background:#ef4444; color:#450a0a;">Stop</button>
+
+    <div class="warn">Note: Location access works only on HTTPS or localhost.</div>
+
+    <div class="card">
+      <div class="grid">
+        <div>Latitude</div><div class="mono" id="lat">—</div>
+        <div>Longitude</div><div class="mono" id="lng">—</div>
+        <div>Accuracy (m)</div><div class="mono" id="acc">—</div>
+        <div>Timestamp</div><div class="mono" id="time">—</div>
+      </div>
+    </div>
+
+    <iframe id="map" src="about:blank" title="Map"></iframe>
+  </div>
+
+  <script>
+    const consent = document.getElementById('consent');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const latEl = document.getElementById('lat');
+    const lngEl = document.getElementById('lng');
+    const accEl = document.getElementById('acc');
+    const timeEl = document.getElementById('time');
+    const map = document.getElementById('map');
+
+    let watchId = null;
+
+    consent.addEventListener('change', () => {
+      startBtn.disabled = !consent.checked;
+    });
+
+    startBtn.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        alert('Geolocation is not supported by your browser');
+        return;
+      }
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+
+      watchId = navigator.geolocation.watchPosition(
+        pos => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          latEl.textContent = latitude.toFixed(6);
+          lngEl.textContent = longitude.toFixed(6);
+          accEl.textContent = accuracy.toFixed(1);
+          timeEl.textContent = new Date(pos.timestamp).toLocaleString();
+
+          const src = `https://www.openstreetmap.org/export/embed.html?bbox=${longitude-0.01}%2C${latitude-0.01}%2C${longitude+0.01}%2C${latitude+0.01}&layer=mapnik&marker=${latitude}%2C${longitude}`;
+          map.src = src;
+        },
+        err => alert(err.message),
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+      );
+    });
+
+    stopBtn.addEventListener('click', () => {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      startBtn.disabled = !consent.checked;
+      stopBtn.disabled = true;
+    });
+  </script>
+</body>
+</html>
